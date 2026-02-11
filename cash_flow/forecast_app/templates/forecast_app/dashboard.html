@@ -1,0 +1,219 @@
+<!-- ============================================================================ -->
+<!-- templates/cashflow/dashboard.html - Dashboard Page -->
+<!-- ============================================================================ -->
+
+{% extends 'forecast_app/base.html' %}
+
+{% block content %}
+{% load humanize %}
+<!-- Header -->
+<div class="flex justify-between items-center mb-8">
+    <div>
+        <h2 class="text-3xl font-bold text-gray-800">Dashboard Overview</h2>
+        <p class="text-gray-500 mt-1">Welcome back! Here's your financial summary.</p>
+    </div>
+    <div class="flex gap-3">
+        <a href="{% url 'add_income' %}" class="flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-all shadow-md">
+            <i class="fas fa-plus"></i>
+            Add Income
+        </a>
+        <a href="{% url 'add_expense' %}" class="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all shadow-md">
+            <i class="fas fa-plus"></i>
+            Add Expense
+        </a>
+        <a href="{% url 'export_data' %}" class="flex items-center gap-2 px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-800 transition-all shadow-md">
+            <i class="fas fa-download"></i>
+            Export
+        </a>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <!-- Current Balance -->
+     <a href="{% url 'avg-current-balance' %}">
+    <div class="bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition-shadow">
+        <div class="flex items-center justify-between mb-4">
+            <div class="bg-blue-500 p-3 rounded-lg">
+                <i class="fas fa-dollar-sign text-white text-2xl"></i>
+            </div>
+            <span class="text-sm font-semibold text-green-600">Active</span>
+        </div>
+        <h3 class="text-gray-500 text-sm mb-1">Current Balance</h3>
+        <p class="text-2xl font-bold text-gray-800">₹{{ current_balance|floatformat:2|intcomma }}</p>
+    </div>
+    </a>
+    <!-- Monthly Income -->
+<a href="{% url 'income_summary' %}" class="block">
+<div class="bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition-shadow cursor-pointer">
+    <div class="flex items-center justify-between mb-4">
+        <div class="bg-green-500 p-3 rounded-lg">
+            <i class="fas fa-arrow-trend-up text-white text-2xl"></i>
+        </div>
+        <span class="text-sm font-semibold {% if income_change >= 0 %}text-green-600{% else %}text-red-600{% endif %}">
+            {% if income_change >= 0 %}+{% endif %}{{ income_change }}%
+        </span>
+    </div>
+    <h3 class="text-gray-500 text-sm mb-1">Monthly Income</h3>
+    <p class="text-2xl font-bold text-gray-800">₹{{ monthly_income|floatformat:2|intcomma }}</p>
+</div>
+</a>
+
+   <!-- Monthly Expenses -->
+<a href="{% url 'expense_summary' %}" class="block">
+<div class="bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition-shadow cursor-pointer">
+    <div class="flex items-center justify-between mb-4">
+        <div class="bg-red-500 p-3 rounded-lg">
+            <i class="fas fa-arrow-trend-down text-white text-2xl"></i>
+        </div>
+        <span class="text-sm font-semibold {% if expense_change <= 0 %}text-green-600{% else %}text-red-600{% endif %}">
+            {% if expense_change >= 0 %}+{% endif %}{{ expense_change }}%
+        </span>
+    </div>
+    <h3 class="text-gray-500 text-sm mb-1">Monthly Expenses</h3>
+    <p class="text-2xl font-bold text-gray-800">₹{{ monthly_expense|floatformat:2|intcomma }}</p>
+</div>
+</a>
+
+    <!-- Forecasted Balance -->
+    <div class="bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition-shadow">
+        <div class="flex items-center justify-between mb-4">
+            <div class="bg-purple-500 p-3 rounded-lg">
+                <i class="fas fa-calendar text-white text-2xl"></i>
+            </div>
+            <span class="text-sm font-semibold text-purple-600">30 Days</span>
+        </div>
+        <h3 class="text-gray-500 text-sm mb-1">Forecasted (30d)</h3>
+        <p class="text-2xl font-bold text-gray-800">
+            {% if forecast %}₹{{ forecast.predicted_balance|floatformat:2 }}{% else %}N/A{% endif %}
+        </p>
+    </div>
+</div>
+
+<!-- Alerts Section -->
+{% if alerts %}
+<div class="bg-white rounded-xl shadow-md p-6 mb-8">
+    <div class="flex items-center gap-2 mb-4">
+        <i class="fas fa-triangle-exclamation text-orange-500 text-2xl"></i>
+        <h3 class="text-xl font-bold text-gray-800">AI Alerts & Insights</h3>
+    </div>
+    <div class="space-y-3">
+        {% for alert in alerts %}
+        <div class="p-4 rounded-lg border-l-4 
+            {% if alert.severity == 'high' %}bg-red-50 border-red-500
+            {% elif alert.severity == 'medium' %}bg-orange-50 border-orange-500
+            {% else %}bg-blue-50 border-blue-500{% endif %}">
+            <div class="flex items-start gap-3">
+                <i class="fas fa-bell 
+                    {% if alert.severity == 'high' %}text-red-600
+                    {% elif alert.severity == 'medium' %}text-orange-600
+                    {% else %}text-blue-600{% endif %}"></i>
+                <p class="text-gray-700 flex-1">{{ alert.message }}</p>
+                <span class="text-xs font-semibold px-2 py-1 rounded 
+                    {% if alert.severity == 'high' %}bg-red-200 text-red-800
+                    {% elif alert.severity == 'medium' %}bg-orange-200 text-orange-800
+                    {% else %}bg-blue-200 text-blue-800{% endif %}">
+                    {{ alert.severity|upper }}
+                </span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Charts and Transactions -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <!-- Cash Flow Chart -->
+    <div class="bg-white rounded-xl shadow-md p-6">
+        <h3 class="text-xl font-bold text-gray-800 mb-4">Cash Flow Forecast (Next 6 Months)</h3>
+        <canvas id="forecastChart" height="250"></canvas>
+    </div>
+    
+    <!-- Recent Transactions -->
+    <div class="bg-white rounded-xl shadow-md p-6">
+        <h3 class="text-xl font-bold text-gray-800 mb-4">Recent Transactions</h3>
+        <div class="space-y-3">
+            {% for txn in recent_transactions %}
+            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 rounded-lg {% if txn.transaction_type == 'income' %}bg-green-100{% else %}bg-red-100{% endif %}">
+                        <i class="fas {% if txn.transaction_type == 'income' %}fa-arrow-trend-up text-green-600{% else %}fa-arrow-trend-down text-red-600{% endif %}"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-gray-800">{{ txn.category.name|default:"Uncategorized" }}</p>
+                        <p class="text-xs text-gray-500">{{ txn.date }} • {{ txn.payment_mode.name|default:"N/A" }}</p>
+                    </div>
+                </div>
+                <span class="font-bold {% if txn.transaction_type == 'income' %}text-green-600{% else %}text-red-600{% endif %}">
+                    {% if txn.transaction_type == 'income' %}+{% else %}-{% endif %}₹{{ txn.amount|floatformat:2 }}
+                </span>
+            </div>
+            {% empty %}
+            <p class="text-gray-500 text-center py-4">No transactions yet</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Spending Trends -->
+{% if spending_trends %}
+<div class="bg-white rounded-xl shadow-md p-6 mt-8">
+    <h3 class="text-xl font-bold text-gray-800 mb-4">AI-Detected Spending Trends</h3>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {% for trend in spending_trends %}
+        <div class="p-4 bg-gray-50 rounded-lg">
+            <div class="flex items-center justify-between mb-2">
+                <span class="font-semibold text-gray-700">{{ trend.category__name }}</span>
+                <i class="fas fa-arrow-trend-up text-red-500"></i>
+            </div>
+            <p class="text-2xl font-bold text-gray-800">₹{{ trend.total|floatformat:2 }}</p>
+            <p class="text-sm font-semibold text-gray-500">This month</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Forecast Chart
+    const ctx = document.getElementById('forecastChart').getContext('2d');
+    const forecastChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: ['Month 1', 'Month 2', 'Month 3', 'Month 4', 'Month 5', 'Month 6'],
+            datasets: [{
+                label: 'Forecasted Balance',
+                data: {{ forecast_data|safe }},
+                borderColor: 'rgb(59, 130, 246)',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: false,
+                    ticks: {
+                        callback: function(value) {
+                            return '₹' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}
